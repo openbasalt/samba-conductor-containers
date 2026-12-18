@@ -291,6 +291,15 @@ func (r *Runner) checkStaleDC(ctx context.Context, env []string, info joinDCInfo
 
 var backupIDRE = regexp.MustCompile(`(?m)Restored backup (\S+)`)
 
+// restoreArgs are conductor-backup's arguments for SC_MODE=restore. The
+// restore writes the SYSVOL ACLs into this image's NT ACL attribute
+// (--ntacl-xattr NTACLXattr): the container has no CAP_SYS_ADMIN, so
+// Samba's default, security.NTACL, would be refused.
+func (c *Config) restoreArgs(identity string) []string {
+	return []string{"restore", c.RestoreBackup, "--config", c.RestoreConf, "--identity", identity, "--target", RestoreTarget,
+		"--newservername", strings.ToUpper(c.Hostname), "--host-ip", c.HostIP, "--ntacl-xattr", NTACLXattr}
+}
+
 // restore recovers the whole forest from a conductor-backup archive into
 // this container. The restored tree stays where samba-tool wrote it, on the
 // data volume; /etc/samba/smb.conf is its copy with the image's options.
@@ -303,8 +312,7 @@ func (r *Runner) restore(ctx context.Context, st *state.State) error {
 	if _, err := os.Stat(c.RestoreConf); err != nil {
 		return fmt.Errorf("SC_MODE=restore needs the backup configuration %s (bucket, the DC's public signing key): %w", c.RestoreConf, err)
 	}
-	args := []string{"restore", c.RestoreBackup, "--config", c.RestoreConf, "--identity", identity, "--target", RestoreTarget,
-		"--newservername", strings.ToUpper(c.Hostname), "--host-ip", c.HostIP}
+	args := c.restoreArgs(identity)
 	r.logf("restoring backup %s of %s as DC %s (SC_RESTORE_CONFIRM=%s)", c.RestoreBackup, c.Realm, c.FQDN(), r.Confirm)
 	var log strings.Builder
 	cmd := exec.CommandContext(ctx, "/usr/bin/conductor-backup", args...)

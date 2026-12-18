@@ -6,7 +6,9 @@
 #   SC_RESTORE_CONFIRM=<REALM> and SC_HOSTNAME=<a new DC name> in .env
 #   docker compose up -d dc
 # Remove age-identity from the stack afterwards (the DC warns while it is
-# mounted), then follow the next steps the restore printed.
+# mounted), then follow the next steps the restore printed. The DC runs
+# conductor-backup restore with --ntacl-xattr user.NTACL (the image keeps
+# NT ACLs in user.NTACL), so the SYSVOL ACLs are rebuilt where it reads them.
 services:
   dc:
     environment:
