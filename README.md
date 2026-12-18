@@ -50,6 +50,14 @@ keys reach the containers only as files, never in environment variables.
 | first boot unfinished | refused; `SC_RETRY_FIRST_BOOT=1` wipes what that first boot created and starts again |
 | Samba data without a state file | refused (an existing data directory is never adopted) |
 
+A restore runs `conductor-backup restore` inside the DC with
+`--ntacl-xattr user.NTACL`: the image keeps NT ACLs in `user.NTACL`
+(writing Samba's default, `security.NTACL`, needs `CAP_SYS_ADMIN`, which
+the container does not have), so the restore rebuilds and checks the
+SYSVOL ACLs in that attribute. The image needs a conductor-backup release
+that has this option; an older one refuses the unknown option before the
+restore starts.
+
 At every start it also writes the image's options into `smb.conf`, renews
 the self-signed certificates when due, and compares the image's Samba with
 the version that last ran the domain: a patch update starts and runs a

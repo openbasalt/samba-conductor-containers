@@ -53,6 +53,26 @@ func TestRequireFirstBoot(t *testing.T) {
 	}
 }
 
+// TestRestoreArgs: a restore writes the SYSVOL ACLs into the attribute
+// the image's Samba reads them from (the container has no CAP_SYS_ADMIN
+// for Samba's default, security.NTACL).
+func TestRestoreArgs(t *testing.T) {
+	c, _, err := Load(env("SC_MODE=restore", "SC_REALM=example.test", "SC_HOSTNAME=dc3", "SC_HOST_IP=192.0.2.10",
+		"SC_RESTORE_BACKUP=20261218T212739Z-dc1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(c.restoreArgs("/run/secrets/age-identity"), " ")
+	want := "restore 20261218T212739Z-dc1 --config /etc/sc/restore/conductor-backup.toml --identity /run/secrets/age-identity " +
+		"--target " + RestoreTarget + " --newservername DC3 --host-ip 192.0.2.10 --ntacl-xattr user.NTACL"
+	if got != want {
+		t.Fatalf("restore arguments:\n got %s\nwant %s", got, want)
+	}
+	if o := c.managedOptions(); o["acl_xattr:security_acl_name"] != NTACLXattr {
+		t.Fatalf("the restore's attribute differs from smb.conf's: %q", o["acl_xattr:security_acl_name"])
+	}
+}
+
 func TestManagedOptions(t *testing.T) {
 	c, _, _ := Load(env("SC_REALM=example.test", "SC_HOST_IP=192.0.2.10", "SC_NETWORK_MODE=host"))
 	o := c.managedOptions()

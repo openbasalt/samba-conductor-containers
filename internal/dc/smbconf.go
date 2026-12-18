@@ -9,6 +9,12 @@ import (
 	"strings"
 )
 
+// NTACLXattr is the extended attribute the image's Samba keeps NT ACLs in
+// (acl_xattr:security_acl_name). A restore is told the same
+// (conductor-backup restore --ntacl-xattr), so the SYSVOL ACLs it rebuilds
+// land where this DC reads them.
+const NTACLXattr = "user.NTACL"
+
 // managedOptions are the [global] parameters the image sets itself, from
 // the configuration. They are passed at provision and join time and written
 // into smb.conf at every start, so smb.conf never drifts from the
@@ -26,7 +32,7 @@ func (c *Config) managedOptions() map[string]string {
 		// NT ACLs (sysvol) in user.NTACL: writing security.* needs
 		// CAP_SYS_ADMIN, which the container never gets. Only root in the
 		// container (and root on the host) can write the volume.
-		"acl_xattr:security_acl_name": "user.NTACL",
+		"acl_xattr:security_acl_name": NTACLXattr,
 	}
 	if len(c.Forwarders) > 0 {
 		o["dns forwarder"] = strings.Join(c.Forwarders, " ")
