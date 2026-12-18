@@ -282,12 +282,12 @@ func TestJoinChecks(t *testing.T) {
 	c, _, _ := Load(env("SC_MODE=join", "SC_REALM=example.test", "SC_HOSTNAME=dc2", "SC_HOST_IP=192.0.2.10", "SC_JOIN_DC=192.0.2.5"))
 	args := strings.Join(staleDCSearchArgs(c, info.HostName), " ")
 	for _, want := range []string{"-H ldap://dc1.example.test ", "--use-kerberos=required", "--option=client ldap sasl wrapping=seal",
-		`-U EXAMPLE.TEST\Administrator`, "-b DC=example,DC=test", "(sAMAccountName=DC2$)"} {
+		"-U Administrator@EXAMPLE.TEST", "-b DC=example,DC=test", "(sAMAccountName=DC2$)"} {
 		if !strings.Contains(args, want) {
 			t.Errorf("missing %q in %s", want, args)
 		}
 	}
-	for _, never := range []string{"-k no", "192.0.2.5", "ldaps", "%"} {
+	for _, never := range []string{"-k no", "192.0.2.5", "ldaps", "%", `\`} {
 		if strings.Contains(args, never) {
 			t.Errorf("%q in %s", never, args)
 		}

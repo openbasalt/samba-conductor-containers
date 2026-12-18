@@ -260,10 +260,13 @@ func (c *Config) domainDN() string {
 // the network and the server is authenticated), with the LDAP connection
 // signed and sealed, against the DC by its host name (Kerberos needs a
 // name, not an address). The base is derived from the realm, not read from
-// the unauthenticated rootDSE.
+// the unauthenticated rootDSE. The account is given as user@REALM: before
+// the join there is no smb.conf, and with Kerberos required a REALM\user
+// account fails the bind (NT_STATUS_INVALID_PARAMETER), while user@REALM
+// names the principal directly.
 func staleDCSearchArgs(c *Config, dcHost string) []string {
 	return []string{"-H", "ldap://" + dcHost, "--use-kerberos=required", "--option=client ldap sasl wrapping=seal",
-		"-U", c.Realm + `\` + c.JoinUser, "-b", c.domainDN(),
+		"-U", c.JoinUser + "@" + c.Realm, "-b", c.domainDN(),
 		"(sAMAccountName=" + strings.ToUpper(c.Hostname) + "$)", "dn", "userAccountControl"}
 }
 
